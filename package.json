@@ -1,12 +1,47 @@
 {
   "name": "dsh-incident-ledger",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "private": false,
+  "description": "多地区生产排查台账：把每个生产问题记成有编号的案件，跟踪排查状态/处置状态/遗留项，自动生成报告，并可管理地区服务器档案。",
   "type": "module",
   "main": "lib/index.js",
   "exports": {
     ".": "./lib/index.js",
     "./client": "./lib/client.js"
+  },
+  "files": [
+    "lib/",
+    "cli/",
+    "skill/",
+    "cordis.patch.yml",
+    "README.md",
+    "CHANGELOG.md",
+    "RELEASING.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "incident",
+    "ledger",
+    "troubleshooting",
+    "ops",
+    "runbook",
+    "maas"
+  ],
+  "license": "MIT",
+  "author": "Tianqi Yu",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Tianqi-Yu52/dsh-incident-ledger.git"
+  },
+  "homepage": "https://github.com/Tianqi-Yu52/dsh-incident-ledger#readme",
+  "bugs": {
+    "url": "https://github.com/Tianqi-Yu52/dsh-incident-ledger/issues"
+  },
+  "engines": {
+    "dsh": ">=0.2.0-rc.2"
   },
   "dsh": {
     "manifestVersion": 1,
@@ -19,5 +54,12 @@
         "@deepseek-ai/dsh-client-ui-conversation"
       ]
     }
+  },
+  "scripts": {
+    "fixture": "python3 cli/ledger.py dump > /tmp/il-dump.json",
+    "check": "node --check lib/index.js && node --check lib/client.js",
+    "smoke:client": "node smoke.cjs",
+    "smoke:host": "node smoke-host.cjs",
+    "smoke": "npm run fixture && npm run check && npm run smoke:client && npm run smoke:host"
   }
 }
