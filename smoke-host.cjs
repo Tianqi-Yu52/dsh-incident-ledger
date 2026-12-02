@@ -98,16 +98,25 @@ const expect = (name, cond, extra) => {
   const seenUrls = [];
   globalThis.fetch = async (url) => {
     calls += 1; seenUrls.push(String(url));
-    const j = String(url).includes("/tags") ? [{ name: "v9.9.9" }, { name: "v9.9.10" }] : { version: "9.9.10" };
+    const u = String(url);
+    // 每个源给出不同版本，验证"取最大"而不是"取第一个/最后一个"
+    const j = u.includes("registry.npmjs.org") ? { version: "9.9.10" }
+      : u.includes("/tags") ? [{ name: "v9.9.9" }, { name: "v9.9.8" }]
+        : { version: "9.9.7" };
     return { ok: true, status: 200, json: async () => j };
   };
   const v1 = await call("version", { force: true });
   expect("version 新版本 hasUpdate", v1.body.value.hasUpdate === true, JSON.stringify(v1.body.value));
-  expect("version 取 tags 里最大版本", v1.body.value.latest === "9.9.10", v1.body.value.latest);
-  expect("version 记录来源", v1.body.value.sourceName === "github-api-tags", v1.body.value.sourceName);
-  expect("version 给升级命令", /dsh plugin .*add git\+https:\/\/github\.com\//.test(v1.body.value.updateCmd), v1.body.value.updateCmd);
+  expect("version 取所有源里最大版本", v1.body.value.latest === "9.9.10", v1.body.value.latest);
+  expect("version 记录来源（同版本取 npm 优先）", v1.body.value.sourceName === "npm-registry", v1.body.value.sourceName);
+  expect("version 并行问了全部源", calls === 5, "calls=" + calls);
+  expect("version 带每个源的结果", Array.isArray(v1.body.value.sources) && v1.body.value.sources.length === 5,
+    JSON.stringify(v1.body.value.sources));
+  expect("version 源含 npm registry", seenUrls.some((u) => u.includes("registry.npmjs.org/dsh-incident-ledger")), seenUrls.join(","));
+  expect("version 给 npm 升级命令", v1.body.value.updateCmd === "dsh plugin --profile <profile> add dsh-incident-ledger", v1.body.value.updateCmd);
+  expect("version 给 git 兜底命令", /add git\+https:\/\/github\.com\//.test(v1.body.value.updateCmdGit || ""), v1.body.value.updateCmdGit);
   const v2 = await call("version", {});
-  expect("version 缓存命中不重复请求", calls === 1, "calls=" + calls);
+  expect("version 缓存命中不重复请求", calls === 5, "calls=" + calls);
   expect("version 缓存返回同结果", v2.body.value.latest === "9.9.10");
 
   // 首个源 403（限流）→ 自动落到 jsdelivr
@@ -120,9 +129,11 @@ const expect = (name, cond, extra) => {
     return { ok: true, status: 200, json: async () => ({ version: "0.0.1" }) };
   };
   const vFallback = await call("version", { force: true });
-  expect("version 主源失败自动降级", vFallback.body.value.latest === "9.9.11" && vFallback.body.value.sourceName === "jsdelivr-data",
+  expect("version 部分源失败仍取到最高版本", vFallback.body.value.latest === "9.9.11" && vFallback.body.value.sourceName === "jsdelivr-data",
     JSON.stringify(vFallback.body.value));
-  expect("version 降级真的换了源", seenUrls.some((u) => u.includes("data.jsdelivr.com")), seenUrls.join(","));
+  expect("version 失败的源进 sources.error", (vFallback.body.value.sources || []).some((x) => x.error && x.name === "github-api-tags"),
+    JSON.stringify(vFallback.body.value.sources));
+  expect("version 并行走到了 npm 源", seenUrls.some((u) => u.includes("registry.npmjs.org")), seenUrls.join(","));
 
   globalThis.fetch = async () => { throw new Error("模拟断网"); };
   const v3 = await call("version", { force: true });

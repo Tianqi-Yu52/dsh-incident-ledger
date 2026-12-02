@@ -16,15 +16,33 @@
 ## 安装
 
 ```bash
-# CLI profile（web / 自定义 profile 名）
+# 方式一（推荐）：npm
+dsh plugin --profile web add dsh-incident-ledger
+
+# 方式二：直连 GitHub（npm 不可用时）
 dsh plugin --profile web add git+https://github.com/Tianqi-Yu52/dsh-incident-ledger.git
 ```
 
-桌面端（DSH Desktop）：设置 → 插件市场 → 搜索 `dsh-incident-ledger` 安装（市场索引刷新后可见）；或按下文「开发」一节的本地 link 方式手动挂载。
+桌面端（DSH Desktop）：设置 → 插件市场 → 搜索 `dsh-incident-ledger` 安装（市场索引刷新后可见）；桌面 profile 由 Electron 独占管理，CLI `dsh plugin` 会被拒绝，只能用界面或按下文「开发」一节的本地 link 方式手动挂载。
 
 安装后重启 DSH（客户端半边在启动时打包）。侧边栏出现「排查台账」。
 
 同时建议把随仓库分发的技能装进本机，让 agent 知道何时使用台账（见「技能」一节）。
+
+## 升级
+
+界面顶部版本徽标 → 点击检查更新，有新版本时横幅会给出升级命令。
+
+```bash
+# npm 装的
+dsh plugin --profile web add dsh-incident-ledger          # 重装即升级到 latest
+# GitHub 装的
+dsh plugin --profile web add git+https://github.com/Tianqi-Yu52/dsh-incident-ledger.git
+```
+
+升级**不需要迁移数据**：台账是纯文件事件流（`~/.dsh/storages/incident-ledger/`），版本号只影响代码。事件里带 schema 版本，若台账数据的格式比当前代码新，引擎会明确警告「请升级插件」而不是静默错读。
+
+桌面端：设置 → 插件市场 → 已安装 → 更新。
 
 ## 组成
 
@@ -69,7 +87,7 @@ dsh plugin --profile web add git+https://github.com/Tianqi-Yu52/dsh-incident-led
 **版本与更新**
 
 - 界面顶部显示当前版本徽标，点击即检查更新。
-- 检查走多源降级（GitHub API 标签 → jsDelivr 元数据 → jsDelivr 分支文件 → raw.githubusercontent），单源 8 秒超时；国内网络下 raw.githubusercontent 不通也能正常判断。
+- 检查**并行**问 5 个源并取其中最高的版本号：npm registry → GitHub API 标签 → jsDelivr 元数据 → jsDelivr 分支文件 → raw.githubusercontent（单源 8 秒超时）。各源都可能滞后（npm 靠人工 publish、jsDelivr 分支缓存约 12h、raw 在国内直连不可达、GitHub API 未认证限流 60/h），取最大值才不会误报「已是最新」。
 - 版本按语义化版本比较（预发布视为更低），有新版本时给出升级命令与仓库/更新日志链接；离线会明确报出每个源的失败原因，不影响台账使用。
 - 只做告知，不会自动修改你的 profile。
 

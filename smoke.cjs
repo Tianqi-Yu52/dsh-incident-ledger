@@ -131,14 +131,18 @@ function expect(name, cond, extra) { if (!cond) { fails.push(name); console.log(
   // 升级横幅
   const updVal = {
     current: "0.2.2", latest: "0.3.0", hasUpdate: true,
-    updateCmd: "dsh plugin --profile web add git+https://github.com/Tianqi-Yu52/dsh-incident-ledger.git",
+    updateCmd: "dsh plugin --profile web add dsh-incident-ledger",
+    updateCmdGit: "dsh plugin --profile web add git+https://github.com/Tianqi-Yu52/dsh-incident-ledger.git",
+    sourceName: "npm-registry",
     repo: "https://github.com/Tianqi-Yu52/dsh-incident-ledger",
     changelogUrl: "https://github.com/Tianqi-Yu52/dsh-incident-ledger/blob/master/CHANGELOG.md",
     desktopHint: "桌面端：设置 → 插件市场 → 已安装 → 更新",
   };
   const bannerText = text(T.UpdateBanner({ upd: updVal, onCopy: noop, onChangelog: noop, onRepo: noop, onLater: noop }));
   expect("横幅-新旧版本", bannerText.includes("v0.3.0") && bannerText.includes("当前 v0.2.2"), bannerText);
-  expect("横幅-升级命令", bannerText.includes("dsh plugin --profile web add"));
+  expect("横幅-升级命令(npm 优先)", bannerText.includes("add dsh-incident-ledger"));
+  expect("横幅-git 兜底命令", bannerText.includes("git+https://github.com/Tianqi-Yu52/dsh-incident-ledger.git"));
+  expect("横幅-显示来源", bannerText.includes("npm-registry"), bannerText);
   expect("横幅-四个操作", ["复制命令", "看更新日志", "打开仓库", "稍后"].every((k) => bannerText.includes(k)), bannerText);
   expect("横幅-桌面端提示", bannerText.includes("插件市场"));
   expect("横幅-无更新时不渲染", T.UpdateBanner({ upd: { hasUpdate: false }, onCopy: noop }) === null);

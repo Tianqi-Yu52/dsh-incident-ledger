@@ -1,6 +1,6 @@
 {
   "name": "dsh-incident-ledger",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": false,
   "description": "多地区生产排查台账：把每个生产问题记成有编号的案件，跟踪排查状态/处置状态/遗留项，自动生成报告，并可管理地区服务器档案。",
   "type": "module",
@@ -10,10 +10,12 @@
     "./client": "./lib/client.js"
   },
   "files": [
-    "lib/",
-    "cli/",
-    "skill/",
+    "lib/index.js",
+    "lib/client.js",
     "cordis.patch.yml",
+    "cli/ledger.py",
+    "cli/envreg.py",
+    "skill/SKILL.md",
     "README.md",
     "CHANGELOG.md",
     "RELEASING.md",
@@ -61,5 +63,8 @@
     "smoke:client": "node smoke.cjs",
     "smoke:host": "node smoke-host.cjs",
     "smoke": "npm run fixture && npm run check && npm run smoke:client && npm run smoke:host"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

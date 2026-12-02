@@ -4,6 +4,19 @@
 
 分类约定：**新增** / **变更** / **修复** / **安全** / **不兼容**。
 
+## [0.3.1] - 2026-12-02
+
+### 新增
+- **发布到 npm**：包名 `dsh-incident-ledger`，`scripts/publish-npm.sh` 一键完成「认证自检 → 自测 → 打包预演 → publish → 线上校验」，token 走侧车文件（默认 `~/.npmrc-npmjs`）不进命令行。
+- 安装/升级命令改为 npm 优先：`dsh plugin --profile web add dsh-incident-ledger`；GitHub 直连作为兜底。
+
+### 变更
+- **更新检查改为并行 5 源取最大值**（npm registry / GitHub API tags / jsDelivr 元数据 / jsDelivr 分支文件 / raw.githubusercontent）。原来的「串行取第一个成功」有两个死角：某源滞后会误报「已是最新」，某源慢会把检查拖到 8 秒以上。现在单源故障不影响结论，响应里还带 `sources[]` 逐源明细供排查。
+- 升级横幅同时给出 npm 与 git 两条命令，并显示本次版本号来自哪个源。
+
+### 修复
+- `package.json` 的 `files` 改为显式白名单：此前 `lib/` 目录会把本地 `*.bak.*` 备份一起打进包里（346.8 kB → 214.8 kB），`cordis.patch.yml` 也确认随包分发。
+
 ## [0.3.0] — 2026-12-02
 
 ### 新增

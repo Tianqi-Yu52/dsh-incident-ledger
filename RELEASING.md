@@ -16,13 +16,13 @@ cd ~/Desktop/Code/MaaS/dsh-incident-ledger
 
 ## 2. 版本号
 
-只改 `package.json` 的 `version`，三处保持一致：
+插件版本以 `package.json` 的 `version` 为准，**必须与 Git tag 一致**（`npm publish` 也用它）：
 
-| 位置 | 谁在用 |
-| --- | --- |
-| `package.json` → `version` | 插件市场收录、界面「检查更新」、Git tag |
-| `cli/ledger.py` → `ENGINE_VERSION` | `ledger.py version` 输出 |
-| `CHANGELOG.md` 顶部小节 | 人看 |
+| 位置 | 谁在用 | 什么时候动 |
+| --- | --- | --- |
+| `package.json` → `version` | npm 发布、插件市场收录、界面「检查更新」、Git tag | 每次发版 |
+| `cli/ledger.py` → `ENGINE_VERSION` | `ledger.py version` 输出、`dump.plugin.engine` | 只在**引擎行为**变化时跟着改（引擎可独立于插件小版本，便于判断线上跑的是哪版引擎） |
+| `CHANGELOG.md` 顶部小节 | 人看 | 每次发版 |
 
 语义：**修复** → patch（0.3.0 → 0.3.1）；**新增功能** → minor（0.3.1 → 0.4.0）；**改了台账存储格式** → major（1.0.0），并在 `cli/ledger.py` 里升 `SCHEMA_VERSION`、写好迁移说明。
 
@@ -90,3 +90,28 @@ GitHub 仓库需保持 `dsh-plugin` topic；各聚合市场（1024 Store、dsh �
 | CLI profile（git 源） | `dsh plugin --profile <p> add git+https://github.com/Tianqi-Yu52/dsh-incident-ledger.git` 重跑一次即可覆盖升级 |
 
 界面里的「检查更新」只做告知，不自动改你的 profile。
+
+## 发布到 npm
+
+首次需准备 token（**不要把 token 贴到命令行**）：
+
+```bash
+# 在 https://www.npmjs.com/settings/~/tokens 生成 Granular Token（Read and write，勾选 dsh-incident-ledger）
+printf '//registry.npmjs.org/:_authToken=%s\n' 'npm_你的token' > ~/.npmrc-npmjs
+chmod 600 ~/.npmrc-npmjs
+```
+
+之后每次发版：
+
+```bash
+scripts/publish-npm.sh          # 认证自检 → 自测 → 打包预演 → publish → 线上校验
+OTP=123456 scripts/publish-npm.sh   # 账号开了 2FA 时
+```
+
+注意几点：
+
+- 本机 `npm config get registry` 指向 `registry.npmmirror.com`（**只读镜像，不能发布**），脚本里显式用 `--registry https://registry.npmjs.org`，不改你的全局配置。
+- 发布后 npm 的 `latest` 立刻生效，因此界面「检查更新」会马上看到新版本（更新源里的 npm 一项）。
+- 打包内容由 `package.json` 的 `files` 白名单决定，**`cordis.patch.yml` 必须在里面**，否则装下来挂不上。发版前用脚本里的 `npm pack --dry-run` 复核。
+- 版本号先改 `package.json` → 提交 → 打 tag → 再 publish（tag 与包版本必须一致）。
+
