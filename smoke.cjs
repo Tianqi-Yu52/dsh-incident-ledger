@@ -49,7 +49,7 @@ global.navigator = { clipboard: null };
 let src = fs.readFileSync(path.join(__dirname, "lib/client.js"), "utf8");
 const anchor = '  return {\n    name: "dsh-incident-ledger",';
 if (!src.includes(anchor)) throw new Error("找不到 return { name: \"dsh-incident-ledger\" 锚点");
-src = src.replace(anchor, "  globalThis.__IL_TEST = { Page, CasesView, EnvView, CaseDetail, CaseCard, HostForm, PortsEditor, FileViewer, mdToHtml, parseSecrets, api, PANEL_ID, VersionChip };\n" + anchor);
+src = src.replace(anchor, "  globalThis.__IL_TEST = { Page, CasesView, EnvView, CaseDetail, CaseCard, HostForm, PortsEditor, FileViewer, mdToHtml, parseSecrets, api, PANEL_ID, VersionChip, UpdateBanner };\n" + anchor);
 new Function("window", "fetch", "navigator", src)(global.window, global.fetch, global.navigator);
 if (!plugin) throw new Error("plugin factory 没有被调用");
 const T = globalThis.__IL_TEST;
@@ -127,6 +127,22 @@ function expect(name, cond, extra) { if (!cond) { fails.push(name); console.log(
   expect("版本徽标可点（title 提示检查更新）", JSON.stringify(chipTree).includes("检查更新"));
   expect("版本徽标无版本时不渲染", T.VersionChip({ version: null, checking: false, onCheck: noop }) === null);
   expect("版本徽标检查中提示", JSON.stringify(text(chipTree)) !== null && JSON.stringify(T.VersionChip({ version: "1.0.0", checking: true, onCheck: noop })).includes("检查中"));
+
+  // 升级横幅
+  const updVal = {
+    current: "0.2.2", latest: "0.3.0", hasUpdate: true,
+    updateCmd: "dsh plugin --profile web add git+https://github.com/Tianqi-Yu52/dsh-incident-ledger.git",
+    repo: "https://github.com/Tianqi-Yu52/dsh-incident-ledger",
+    changelogUrl: "https://github.com/Tianqi-Yu52/dsh-incident-ledger/blob/master/CHANGELOG.md",
+    desktopHint: "桌面端：设置 → 插件市场 → 已安装 → 更新",
+  };
+  const bannerText = text(T.UpdateBanner({ upd: updVal, onCopy: noop, onChangelog: noop, onRepo: noop, onLater: noop }));
+  expect("横幅-新旧版本", bannerText.includes("v0.3.0") && bannerText.includes("当前 v0.2.2"), bannerText);
+  expect("横幅-升级命令", bannerText.includes("dsh plugin --profile web add"));
+  expect("横幅-四个操作", ["复制命令", "看更新日志", "打开仓库", "稍后"].every((k) => bannerText.includes(k)), bannerText);
+  expect("横幅-桌面端提示", bannerText.includes("插件市场"));
+  expect("横幅-无更新时不渲染", T.UpdateBanner({ upd: { hasUpdate: false }, onCopy: noop }) === null);
+  expect("横幅-无数据时不渲染", T.UpdateBanner({ upd: null }) === null);
 
   // 4) api 层
   const d = await T.api.dump();
