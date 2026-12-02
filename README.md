@@ -69,7 +69,8 @@ dsh plugin --profile web add git+https://github.com/Tianqi-Yu52/dsh-incident-led
 **版本与更新**
 
 - 界面顶部显示当前版本徽标，点击即检查更新。
-- 检查会读取仓库默认分支的 `package.json` 并与本地版本比较（语义化版本），有新版本时给出升级命令与仓库/更新日志链接；离线或超时会明确提示，不影响台账使用。
+- 检查走多源降级（GitHub API 标签 → jsDelivr 元数据 → jsDelivr 分支文件 → raw.githubusercontent），单源 8 秒超时；国内网络下 raw.githubusercontent 不通也能正常判断。
+- 版本按语义化版本比较（预发布视为更低），有新版本时给出升级命令与仓库/更新日志链接；离线会明确报出每个源的失败原因，不影响台账使用。
 - 只做告知，不会自动修改你的 profile。
 
 ## 使用

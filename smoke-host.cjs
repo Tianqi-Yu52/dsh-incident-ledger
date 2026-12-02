@@ -114,13 +114,15 @@ const expect = (name, cond, extra) => {
   calls = 0; seenUrls.length = 0;
   globalThis.fetch = async (url) => {
     calls += 1; seenUrls.push(String(url));
-    if (String(url).includes("api.github.com")) return { ok: false, status: 403, json: async () => ({}) };
-    return { ok: true, status: 200, json: async () => ({ version: "9.9.11" }) };
+    const u = String(url);
+    if (u.includes("api.github.com")) return { ok: false, status: 403, json: async () => ({}) };      // 限流
+    if (u.includes("data.jsdelivr.com")) return { ok: true, status: 200, json: async () => ({ versions: [{ version: "9.9.11" }, { version: "9.9.2" }] }) };
+    return { ok: true, status: 200, json: async () => ({ version: "0.0.1" }) };
   };
   const vFallback = await call("version", { force: true });
-  expect("version 主源失败自动降级", vFallback.body.value.latest === "9.9.11" && vFallback.body.value.sourceName === "jsdelivr",
+  expect("version 主源失败自动降级", vFallback.body.value.latest === "9.9.11" && vFallback.body.value.sourceName === "jsdelivr-data",
     JSON.stringify(vFallback.body.value));
-  expect("version 降级真的换了源", seenUrls.some((u) => u.includes("cdn.jsdelivr.net")), seenUrls.join(","));
+  expect("version 降级真的换了源", seenUrls.some((u) => u.includes("data.jsdelivr.com")), seenUrls.join(","));
 
   globalThis.fetch = async () => { throw new Error("模拟断网"); };
   const v3 = await call("version", { force: true });

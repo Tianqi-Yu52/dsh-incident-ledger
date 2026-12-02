@@ -8,7 +8,7 @@
 
 ### 新增
 
-- **版本号与更新检查**：界面顶部显示当前版本；「检查更新」会读取仓库最新 `package.json` 并与本地比较，有新版本时给出升级命令与仓库链接。宿主新增 `/api/incident-ledger/version` 路由（10 分钟缓存、6 秒超时、离线降级为提示）。
+- **版本号与更新检查**：界面顶部显示当前版本徽标，点击即检查更新；有新版本时横幅给出升级命令、更新日志与仓库链接。版本比较按语义化版本（预发布视为更低），只告知不自动改 profile。宿主新增 `/api/incident-ledger/version` 路由：多源降级（GitHub API tags → jsDelivr 元数据 API → jsDelivr 分支文件 → raw.githubusercontent），单源 8 秒超时，成功结果缓存 10 分钟、失败不缓存，离线时明确报出每个源的失败原因。
 - **仓库自包含**：CLI 与技能随仓库分发——`cli/ledger.py`、`cli/envreg.py`（台账引擎）与 `skill/SKILL.md`（agent 技能），别人安装后不再依赖本机 `~/.dsh/skills` 的私有副本。宿主按 `INCIDENT_LEDGER_PY` → `cli/ledger.py` → `~/.dsh/skills/...` 顺序查找引擎。
 - **数据 schema 版本自检**：事件流写入 `v` 字段，读取时若发现事件版本高于本引擎支持的 `SCHEMA_VERSION`，会明确提示升级而不是静默错读；`dump` 输出 `schema_version`。
 - `ledger.py version` 子命令：打印引擎版本、数据 schema 版本与台账目录。
