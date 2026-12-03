@@ -4,6 +4,7 @@
 #      由你自己写进侧车文件（默认 ~/.npmrc-npmjs，chmod 600）：
 #        //registry.npmjs.org/:_authToken=npm_xxxxxxxx
 # 用法：scripts/publish-npm.sh              # 正常发布
+#       DRY=1 scripts/publish-npm.sh        # 只做认证自检 + 自测 + 打包预演，不发布
 #       OTP=123456 scripts/publish-npm.sh   # 账号开了 2FA 时补一次性验证码
 #       NPM_REGISTRY=... NPM_USERCONFIG=... scripts/publish-npm.sh
 set -euo pipefail
@@ -22,7 +23,10 @@ if [ ! -f "$RC" ]; then
 请先创建（不要把 token 贴到命令行）：
   printf '//registry.npmjs.org/:_authToken=%s\n' 'npm_你的token' > "$RC"
   chmod 600 "$RC"
-token 在 https://www.npmjs.com/settings/~/tokens 生成（Granular，Read and write，勾选该包）。
+token 在 https://www.npmjs.com/settings/~/tokens → Generate New Token → Granular Access Token：
+  Permissions 选 Read and write；
+  Packages 选 All packages（包还没发布时选不到具体包名，发布后可再收紧）。
+若账号开了 2FA（auth-and-writes），发布时补一次性验证码：OTP=123456 scripts/publish-npm.sh。
 EOF
   exit 1
 fi
@@ -44,6 +48,11 @@ echo "== 自测"; npm run smoke
 
 echo "== 打包预演（确认含 cordis.patch.yml / lib / cli）"
 npm pack --dry-run --userconfig /dev/null 2>&1 | sed -n '/Tarball Contents/,/Tarball Details/p'
+
+if [ "${DRY:-}" = "1" ]; then
+  echo "== DRY=1：到此为止，未发布"
+  exit 0
+fi
 
 extra=()
 if [ -n "${OTP:-}" ]; then extra+=(--otp "$OTP"); fi
