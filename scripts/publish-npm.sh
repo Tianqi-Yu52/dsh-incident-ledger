@@ -54,10 +54,14 @@ if [ "${DRY:-}" = "1" ]; then
   exit 0
 fi
 
-extra=()
-if [ -n "${OTP:-}" ]; then extra+=(--otp "$OTP"); fi
+# 注意：macOS 自带 bash 3.2 下 `set -u` + 空数组 "${arr[@]}" 会报 unbound variable，
+# 这里用 if/else 两个分支，不用数组。
 echo "== 发布"
-npm publish --registry "$REG" --userconfig "$RC" --access public --tag latest "${extra[@]}"
+if [ -n "${OTP:-}" ]; then
+  npm publish --registry "$REG" --userconfig "$RC" --access public --tag latest --otp "$OTP"
+else
+  npm publish --registry "$REG" --userconfig "$RC" --access public --tag latest
+fi
 
 echo "== 线上校验"
 sleep 2
