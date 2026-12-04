@@ -111,7 +111,8 @@ OTP=123456 scripts/publish-npm.sh   # 账号开了 2FA 时
 注意几点：
 
 - 本机 `npm config get registry` 指向 `registry.npmmirror.com`（**只读镜像，不能发布**），脚本里显式用 `--registry https://registry.npmjs.org`，不改你的全局配置。
-- 发布后 npm 的 `latest` 立刻生效，因此界面「检查更新」会马上看到新版本（更新源里的 npm 一项）。
+- **npm 发布是异步的**：CLI 会立刻打印 `+ 包名@版本` 并返回 202，但 registry 上会先出现一个 `0.0.0-stage` 占位版本，真正的版本通常 **30–120 秒**后才成为 `latest`（实测首次发布约 95 秒）。脚本里的「线上校验」已改成最多轮询 3 分钟，`npm stage list` 为空、`versions` 里多一个 `0.0.0-stage` 都是正常现象。
+- 新包名首次发布会被 npm 预留（占位版本由 npm 自己创建，不是我们发的），不用管。
 - 打包内容由 `package.json` 的 `files` 白名单决定，**`cordis.patch.yml` 必须在里面**，否则装下来挂不上。发版前用脚本里的 `npm pack --dry-run` 复核。
 - 版本号先改 `package.json` → 提交 → 打 tag → 再 publish（tag 与包版本必须一致）。
 

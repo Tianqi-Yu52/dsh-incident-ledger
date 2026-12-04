@@ -63,10 +63,20 @@ else
   npm publish --registry "$REG" --userconfig "$RC" --access public --tag latest
 fi
 
-echo "== 线上校验"
-sleep 2
-curl -s --max-time 15 "$REG/$NAME/latest" | node -e '
-  let d="";process.stdin.on("data",c=>d+=c).on("end",()=>{
-    try{const j=JSON.parse(d);console.log("registry version =",j.version);}catch{console.log("registry 返回：",d.slice(0,200));}
-  });'
+# npm 对 publish 返回 202 Accepted（异步），registry 先出现一个 0.0.0-stage 占位版本，
+# 真正的版本号通常 30–120 秒后才可见，所以这里轮询而非 sleep 2 后读一次。
+echo "== 线上校验（npm 异步，最多等 3 分钟）"
+ok=0
+for i in $(seq 1 18); do
+  latest=$(curl -s --max-time 12 "$REG/$NAME" | node -e '
+    let d="";process.stdin.on("data",c=>d+=c).on("end",()=>{
+      try{const j=JSON.parse(d);process.stdout.write(((j["dist-tags"]||{}).latest)||"");}catch{process.stdout.write("");}
+    });' 2>/dev/null || true)
+  if [ "$latest" = "$VER" ]; then echo "   registry latest = $latest ✅（第 ${i} 次查询）"; ok=1; break; fi
+  echo "   等待中… 当前 latest=${latest:-<空>}"
+  sleep 10
+done
+if [ "$ok" != "1" ]; then
+  echo "!! 3 分钟内没看到 $VER 成为 latest，去 npmjs.com 包页面确认（可能仍在处理）" >&2
+fi
 echo "== 完成。用户升级：dsh plugin --profile <profile> add $NAME"
